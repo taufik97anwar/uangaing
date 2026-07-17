@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="description" content="Aplikasi pencatatan keuangan rumah tangga dengan Google Sheets">
+  <meta name="theme-color" content="#6366F1">
+  <title>Keuangan Keluarga</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== PIN SCREEN ===================== -->
+  <div id="view-pin" class="view-pin">
+    <div class="pin-container">
+      <div class="pin-logo">💰</div>
+      <h1 class="pin-family-name" id="pin-family-name">Keluarga Sejahtera</h1>
+      <p class="pin-subtitle">Masukkan PIN untuk melanjutkan</p>
+      <div class="pin-dots" id="pin-dots">
+        <span class="pin-dot" id="dot-0"></span>
+        <span class="pin-dot" id="dot-1"></span>
+        <span class="pin-dot" id="dot-2"></span>
+        <span class="pin-dot" id="dot-3"></span>
+        <span class="pin-dot" id="dot-4"></span>
+        <span class="pin-dot" id="dot-5"></span>
+      </div>
+      <p class="pin-error hidden" id="pin-error">❌ PIN salah. Coba lagi.</p>
+      <div class="pin-numpad" id="pin-numpad">
+        <button class="num-btn" data-num="1">1</button>
+        <button class="num-btn" data-num="2">2</button>
+        <button class="num-btn" data-num="3">3</button>
+        <button class="num-btn" data-num="4">4</button>
+        <button class="num-btn" data-num="5">5</button>
+        <button class="num-btn" data-num="6">6</button>
+        <button class="num-btn" data-num="7">7</button>
+        <button class="num-btn" data-num="8">8</button>
+        <button class="num-btn" data-num="9">9</button>
+        <button class="num-btn num-empty"></button>
+        <button class="num-btn" data-num="0">0</button>
+        <button class="num-btn num-del" id="pin-del">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MAIN APP ===================== -->
+  <div id="main-app" class="hidden">
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <span class="header-title" id="header-title">Dashboard</span>
+      </div>
+      <div class="header-right">
+        <button class="icon-btn" id="theme-toggle" title="Ganti tema">🌙</button>
+        <button class="icon-btn" id="logout-btn" title="Kunci aplikasi">🔒</button>
+      </div>
+    </header>
+
+    <!-- Content Area -->
+    <main class="app-content" id="app-content">
+
+      <!-- ===== DASHBOARD ===== -->
+      <div id="view-dashboard" class="view active">
+        <div class="month-selector">
+          <button class="month-btn" id="dash-prev-month">‹</button>
+          <span class="month-label" id="dash-month-label">Juli 2026</span>
+          <button class="month-btn" id="dash-next-month">›</button>
+        </div>
+        <div id="alert-banner" class="alert-banner hidden"></div>
+        <div class="summary-cards">
+          <div class="card summary-card income-card">
+            <span class="card-label">Pemasukan</span>
+            <span class="card-amount" id="total-income">Rp 0</span>
+          </div>
+          <div class="card summary-card expense-card">
+            <span class="card-label">Pengeluaran</span>
+            <span class="card-amount" id="total-expense">Rp 0</span>
+          </div>
+          <div class="card summary-card balance-card">
+            <span class="card-label">Saldo Bersih Bulan Ini</span>
+            <span class="card-amount" id="net-balance">Rp 0</span>
+          </div>
+        </div>
+        <div class="card chart-card">
+          <h3 class="card-title">Pengeluaran per Kategori</h3>
+          <div class="chart-wrapper donut-wrapper">
+            <canvas id="chart-donut"></canvas>
+          </div>
+        </div>
+        <div class="card chart-card">
+          <h3 class="card-title">Pemasukan vs Pengeluaran (Mingguan)</h3>
+          <div class="chart-wrapper bar-wrapper">
+            <canvas id="chart-bar"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Transaksi Terbaru</h3>
+            <button class="link-btn" id="see-all-btn">Lihat Semua →</button>
+          </div>
+          <div id="recent-transactions" class="transaction-list"></div>
+        </div>
+      </div>
+
+      <!-- ===== RIWAYAT ===== -->
+      <div id="view-riwayat" class="view hidden">
+        <div class="filter-bar">
+          <select id="filter-month" class="filter-select"></select>
+          <select id="filter-type" class="filter-select">
+            <option value="">Semua Tipe</option>
+            <option value="income">Pemasukan</option>
+            <option value="expense">Pengeluaran</option>
+          </select>
+          <select id="filter-category" class="filter-select">
+            <option value="">Semua Kategori</option>
+          </select>
+          <select id="filter-member" class="filter-select">
+            <option value="">Semua Anggota</option>
+          </select>
+        </div>
+        <div class="search-bar">
+          <input type="text" id="search-input" class="search-input" placeholder="🔍 Cari catatan, kategori...">
+        </div>
+        <div class="filter-summary" id="filter-summary"></div>
+        <div id="riwayat-list"></div>
+      </div>
+
+      <!-- ===== BUDGET ===== -->
+      <div id="view-budget" class="view hidden">
+        <div class="month-selector">
+          <button class="month-btn" id="budget-prev-month">‹</button>
+          <span class="month-label" id="budget-month-label">Juli 2026</span>
+          <button class="month-btn" id="budget-next-month">›</button>
+        </div>
+        <div class="budget-overview card">
+          <div class="budget-ov-item">
+            <div class="budget-ov-label">Total Anggaran</div>
+            <div class="budget-ov-value" id="budget-total-limit">Rp 0</div>
+          </div>
+          <div class="budget-ov-item">
+            <div class="budget-ov-label">Terpakai</div>
+            <div class="budget-ov-value text-expense" id="budget-total-used">Rp 0</div>
+          </div>
+          <div class="budget-ov-item">
+            <div class="budget-ov-label">Sisa</div>
+            <div class="budget-ov-value text-income" id="budget-total-remaining">Rp 0</div>
+          </div>
+        </div>
+        <div id="budget-list" class="budget-list"></div>
+      </div>
+
+      <!-- ===== TARGET TABUNGAN ===== -->
+      <div id="view-target" class="view hidden">
+        <div class="view-header">
+          <h2>🎯 Target Tabungan</h2>
+          <button class="btn btn-primary btn-sm" id="add-target-btn">+ Tambah</button>
+        </div>
+        <div id="target-list" class="target-list"></div>
+      </div>
+
+      <!-- ===== LAPORAN ===== -->
+      <div id="view-laporan" class="view hidden">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="bulanan" id="tab-btn-bulanan">📅 Bulanan</button>
+          <button class="tab-btn" data-tab="tahunan" id="tab-btn-tahunan">📊 Tahunan</button>
+        </div>
+        <div id="tab-bulanan" class="tab-content active">
+          <div class="report-selector">
+            <select id="report-month" class="filter-select"></select>
+            <select id="report-year" class="filter-select"></select>
+          </div>
+          <div id="monthly-report-content"></div>
+        </div>
+        <div id="tab-tahunan" class="tab-content hidden">
+          <div class="report-selector">
+            <select id="report-year-annual" class="filter-select"></select>
+          </div>
+          <div id="annual-report-content"></div>
+        </div>
+      </div>
+
+      <!-- ===== TAGIHAN ===== -->
+      <div id="view-tagihan" class="view hidden">
+        <div class="view-header">
+          <h2>🔔 Tagihan Rutin</h2>
+          <button class="btn btn-primary btn-sm" id="add-tagihan-btn">+ Tambah</button>
+        </div>
+        <div class="month-selector tagihan-month">
+          <button class="month-btn" id="tagihan-prev-month">‹</button>
+          <span class="month-label" id="tagihan-month-label">Juli 2026</span>
+          <button class="month-btn" id="tagihan-next-month">›</button>
+        </div>
+        <div id="tagihan-list" class="tagihan-list"></div>
+      </div>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" id="bottom-nav">
+      <button class="nav-item active" data-view="dashboard" id="nav-dashboard">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">Dashboard</span>
+      </button>
+      <button class="nav-item" data-view="riwayat" id="nav-riwayat">
+        <span class="nav-icon">📋</span>
+        <span class="nav-label">Riwayat</span>
+      </button>
+      <button class="nav-item" data-view="budget" id="nav-budget">
+        <span class="nav-icon">💰</span>
+        <span class="nav-label">Anggaran</span>
+      </button>
+      <button class="nav-item" data-view="target" id="nav-target">
+        <span class="nav-icon">🎯</span>
+        <span class="nav-label">Target</span>
+      </button>
+      <button class="nav-item" data-view="laporan" id="nav-laporan">
+        <span class="nav-icon">📈</span>
+        <span class="nav-label">Laporan</span>
+      </button>
+      <button class="nav-item" data-view="tagihan" id="nav-tagihan">
+        <span class="nav-icon">🔔</span>
+        <span class="nav-label">Tagihan</span>
+      </button>
+    </nav>
+
+    <!-- FAB -->
+    <button class="fab" id="fab-btn" title="Tambah transaksi">＋</button>
+  </div>
+
+  <!-- ===================== MODALS ===================== -->
+
+  <!-- Modal: Tambah Transaksi -->
+  <div id="modal-transaksi" class="modal-overlay hidden">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h3>Tambah Transaksi</h3>
+        <button class="modal-close" id="close-transaksi">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="type-toggle">
+          <button class="type-btn active expense" id="type-expense" data-type="expense">Pengeluaran</button>
+          <button class="type-btn income" id="type-income" data-type="income">Pemasukan</button>
+        </div>
+        <div class="form-group">
+          <label>Jumlah</label>
+          <div class="amount-input-wrapper">
+            <span class="currency-prefix">Rp</span>
+            <input type="text" id="input-amount" class="amount-input" placeholder="0" inputmode="numeric" autocomplete="off">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Tanggal</label>
+          <input type="date" id="input-date" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>Kategori</label>
+          <select id="input-category" class="form-input"></select>
+        </div>
+        <div class="form-group">
+          <label>Anggota Keluarga</label>
+          <div class="member-selector" id="member-selector"></div>
+        </div>
+        <div class="form-group">
+          <label>Catatan <span class="optional">(opsional)</span></label>
+          <input type="text" id="input-note" class="form-input" placeholder="Mis: Belanja mingguan, gaji bulan Juli...">
+        </div>
+        <button class="btn btn-primary btn-full" id="save-transaksi">💾 Simpan Transaksi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Tambah Target -->
+  <div id="modal-target" class="modal-overlay hidden">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h3>Target Tabungan Baru</h3>
+        <button class="modal-close" id="close-target">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Nama Target</label>
+          <input type="text" id="target-name" class="form-input" placeholder="Mis: Dana Darurat, Liburan Bali...">
+        </div>
+        <div class="form-group">
+          <label>Jumlah Target</label>
+          <div class="amount-input-wrapper">
+            <span class="currency-prefix">Rp</span>
+            <input type="text" id="target-amount" class="amount-input" placeholder="0" inputmode="numeric">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Sudah Terkumpul</label>
+          <div class="amount-input-wrapper">
+            <span class="currency-prefix">Rp</span>
+            <input type="text" id="target-collected" class="amount-input" placeholder="0" inputmode="numeric">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Deadline <span class="optional">(opsional)</span></label>
+          <input type="date" id="target-deadline" class="form-input">
+        </div>
+        <button class="btn btn-primary btn-full" id="save-target">🎯 Buat Target</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Tambah Dana ke Target -->
+  <div id="modal-add-funds" class="modal-overlay hidden">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h3 id="add-funds-title">Tambah Dana Tabungan</h3>
+        <button class="modal-close" id="close-add-funds">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Jumlah Dana yang Ditabung</label>
+          <div class="amount-input-wrapper">
+            <span class="currency-prefix">Rp</span>
+            <input type="text" id="funds-amount" class="amount-input" placeholder="0" inputmode="numeric">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Tanggal</label>
+          <input type="date" id="funds-date" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>Anggota</label>
+          <div class="member-selector" id="funds-member-selector"></div>
+        </div>
+        <button class="btn btn-primary btn-full" id="save-funds">💰 Tambah Dana</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Tambah Tagihan -->
+  <div id="modal-tagihan" class="modal-overlay hidden">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h3>Tagihan Baru</h3>
+        <button class="modal-close" id="close-tagihan-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Preset Cepat</label>
+          <div class="preset-chips" id="tagihan-presets"></div>
+        </div>
+        <div class="form-group">
+          <label>Nama Tagihan</label>
+          <input type="text" id="tagihan-name" class="form-input" placeholder="Mis: Listrik PLN, Internet...">
+        </div>
+        <div class="form-group">
+          <label>Estimasi Nominal</label>
+          <div class="amount-input-wrapper">
+            <span class="currency-prefix">Rp</span>
+            <input type="text" id="tagihan-amount" class="amount-input" placeholder="0" inputmode="numeric">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Tanggal Jatuh Tempo (tiap bulan)</label>
+          <select id="tagihan-due-day" class="form-input"></select>
+        </div>
+        <button class="btn btn-primary btn-full" id="save-tagihan">🔔 Simpan Tagihan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Anggaran -->
+  <div id="modal-budget" class="modal-overlay hidden">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h3 id="budget-modal-title">Set Anggaran</h3>
+        <button class="modal-close" id="close-budget-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Batas Anggaran per Bulan</label>
+          <div class="amount-input-wrapper">
+            <span class="currency-prefix">Rp</span>
+            <input type="text" id="budget-limit-input" class="amount-input" placeholder="0" inputmode="numeric">
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" id="save-budget-modal">💾 Simpan Anggaran</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Konfirmasi Hapus -->
+  <div id="modal-confirm" class="modal-overlay hidden">
+    <div class="modal-dialog">
+      <h3 id="confirm-title">Hapus?</h3>
+      <p id="confirm-message">Tindakan ini tidak dapat dibatalkan.</p>
+      <div class="confirm-buttons">
+        <button class="btn btn-outline" id="confirm-cancel">Batal</button>
+        <button class="btn btn-danger" id="confirm-ok">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden">
+    <span id="toast-message"></span>
+  </div>
+
+</div><!-- #app -->
+
+<script src="config.js"></script>
+<script src="sheets.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
