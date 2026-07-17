@@ -22,7 +22,7 @@ const CONFIG = {
   // Isi setelah setup — lihat SETUP.md
   // Kosongkan string untuk gunakan localStorage saja
   // =========================================
-  SHEETS_API_URL: '',
+  SHEETS_API_URL: 'https://script.google.com/macros/s/AKfycbw-xHZ6Wy4_8zl-n1WPnbI_1P6LFI0Og1JQLfKkxN_t82rt1MuFHHai7sMjnhN0jCZEig/exec',
 
   // Kategori pemasukan
   INCOME_CATEGORIES: [
