@@ -48,9 +48,16 @@ const DB = {
   setAnggaran(m, y, category, limit) {
     const all = this._get(this.KEYS.ANGGARAN);
     const idx = all.findIndex(a => a.month===m && a.year===y && a.category===category);
-    if (idx >= 0) { all[idx].limit = limit; }
-    else { all.push({ id: _uid(), month: m, year: y, category, limit }); }
+    let item;
+    if (idx >= 0) {
+      all[idx].limit = limit;
+      item = all[idx];
+    } else {
+      item = { id: _uid(), month: m, year: y, category, limit };
+      all.push(item);
+    }
     this._set(this.KEYS.ANGGARAN, all);
+    if (CONFIG.SHEETS_API_URL) _sheetsPost('setAnggaran', item);
   },
 
   // ---- TARGET ----
@@ -60,13 +67,16 @@ const DB = {
     const item = { id: _uid(), status: 'active', collected: 0, ...data };
     all.push(item);
     this._set(this.KEYS.TARGET, all);
+    if (CONFIG.SHEETS_API_URL) _sheetsPost('addTarget', item);
     return item;
   },
   updateTarget(id, updates) {
     this._set(this.KEYS.TARGET, this.getTarget().map(t => t.id===id ? {...t,...updates} : t));
+    if (CONFIG.SHEETS_API_URL) _sheetsPost('updateTarget', { id, ...updates });
   },
   deleteTarget(id) {
     this._set(this.KEYS.TARGET, this.getTarget().filter(t => t.id !== id));
+    if (CONFIG.SHEETS_API_URL) _sheetsPost('deleteTarget', { id });
   },
 
   // ---- TAGIHAN ----
@@ -76,11 +86,13 @@ const DB = {
     const item = { id: _uid(), active: true, ...data };
     all.push(item);
     this._set(this.KEYS.TAGIHAN, all);
+    if (CONFIG.SHEETS_API_URL) _sheetsPost('addTagihan', item);
     return item;
   },
   deleteTagihan(id) {
     this._set(this.KEYS.TAGIHAN, this.getTagihan().filter(t => t.id !== id));
     this._set(this.KEYS.TAGIHAN_LOG, this._get(this.KEYS.TAGIHAN_LOG).filter(l => l.tagihanId !== id));
+    if (CONFIG.SHEETS_API_URL) _sheetsPost('deleteTagihan', { id });
   },
 
   // ---- TAGIHAN LOG ----
@@ -92,9 +104,16 @@ const DB = {
     const all = this._get(this.KEYS.TAGIHAN_LOG);
     const idx = all.findIndex(l => l.tagihanId===tagihanId && l.month===m && l.year===y);
     const entry = { tagihanId, month: m, year: y, paid, paidDate: paid ? _today() : null };
-    if (idx >= 0) { all[idx] = {...all[idx], ...entry}; }
-    else { all.push({ id: _uid(), ...entry }); }
+    let finalEntry;
+    if (idx >= 0) {
+      finalEntry = {...all[idx], ...entry};
+      all[idx] = finalEntry;
+    } else {
+      finalEntry = { id: _uid(), ...entry };
+      all.push(finalEntry);
+    }
     this._set(this.KEYS.TAGIHAN_LOG, all);
+    if (CONFIG.SHEETS_API_URL) _sheetsPost('setTagihanLog', finalEntry);
   },
 
   // ---- THEME ----
